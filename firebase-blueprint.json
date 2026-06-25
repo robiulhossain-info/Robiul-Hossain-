@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "JobExperience": {
+      "title": "JobExperience",
+      "description": "Professional work history entry for the portfolio timeline.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "description": "The job title or role description" },
+        "company": { "type": "string", "description": "Name of the employing organization" },
+        "location": { "type": "string", "description": "Physial or digital workplace location" },
+        "period": { "type": "string", "description": "Duration dates of employment" },
+        "description": { "type": "array", "description": "Bullet points list detailing role activities" },
+        "achievements": { "type": "array", "description": "Key quantifiable successes in this role" },
+        "order": { "type": "number", "description": "Sequence indicator for ordering in UI lists" }
+      },
+      "required": ["role", "company", "period", "order"]
+    },
+    "SkillCategory": {
+      "title": "SkillCategory",
+      "description": "Group of categorized professional skills with proficiency ratings.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category name, e.g. Sales, Digital Marketing" },
+        "skills": { 
+          "type": "array", 
+          "description": "List of specific skills and their numerical proficiency score from 0-100" 
+        }
+      },
+      "required": ["name", "skills"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor contact messages (leads) submitted via the portfolio form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Sender name" },
+        "email": { "type": "string", "format": "email", "description": "Sender email address for replies" },
+        "subject": { "type": "string", "description": "Message topic heading" },
+        "message": { "type": "string", "description": "The body content of the contact form submission" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of sending" },
+        "isRead": { "type": "boolean", "description": "Read status toggle flag for the admin lead viewer" }
+      },
+      "required": ["name", "email", "subject", "message", "createdAt", "isRead"]
+    },
+    "ResumeConfig": {
+      "title": "ResumeConfig",
+      "description": "Configuration object representing CV PDF availability and links.",
+      "type": "object",
+      "properties": {
+        "pdfUrl": { "type": "string", "description": "Public link path to the CV file" },
+        "pdfBase64": { "type": "string", "description": "Raw Base64 string payload representing direct PDF stream" },
+        "lastUpdated": { "type": "string", "format": "date-time", "description": "Timestamp of last modification" }
+      },
+      "required": ["pdfUrl", "lastUpdated"]
+    }
+  },
+  "firestore": {
+    "experiences/{experienceId}": {
+      "schema": "JobExperience",
+      "description": "Firestore collection containing professional timeline experience items."
+    },
+    "skills/{skillId}": {
+      "schema": "SkillCategory",
+      "description": "Firestore collection carrying categorized skill matrix structures."
+    },
+    "messages/{messageId}": {
+      "schema": "ContactMessage",
+      "description": "Inbound visual feedback, requests and lead prospects sent by guests."
+    },
+    "resume_config/{configId}": {
+      "schema": "ResumeConfig",
+      "description": "Singleton configuration holding the CV download file links and payload."
+    }
+  }
+}

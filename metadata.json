@@ -1,0 +1,6 @@
+{
+  "name": "Robiul Hossain Portfolio",
+  "description": "A dark-themed professional portfolio with static CV info and an admin panel for experience, resume, lead, and skill management, powered by Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

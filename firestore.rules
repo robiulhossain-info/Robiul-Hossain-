@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global safety net - default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+    
+    // Check if user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Robust admin verification checking verified email from the user email session/OCR
+    function isAdmin() {
+      return isSignedIn() && 
+             request.auth.token.email_verified == true && 
+             (request.auth.token.email == 'robiulhossain460@gmail.com' || 
+              request.auth.token.email == 'robiulhossain.contact@gmail.com');
+    }
+
+    // Prevent ID character injection and buffer overflows in targets
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Access incoming and existing document values
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    // --- SCHEMAS VALIDATION PROCEDURES ---
+
+    // Validate JobExperience schema writes
+    function isValidJobExperience(data) {
+      return data.keys().hasAll(['role', 'company', 'location', 'period', 'description', 'achievements', 'order']) &&
+             data.keys().size() <= 8 &&
+             data.role is string && data.role.size() <= 200 &&
+             data.company is string && data.company.size() <= 200 &&
+             data.location is string && data.location.size() <= 200 &&
+             data.period is string && data.period.size() <= 100 &&
+             data.description is list && data.description.size() <= 20 &&
+             data.achievements is list && data.achievements.size() <= 20 &&
+             data.order is number;
+    }
+
+    // Validate SkillCategory schema writes
+    function isValidSkillCategory(data) {
+      return data.keys().hasAll(['name', 'skills']) &&
+             data.keys().size() <= 3 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.skills is list && data.skills.size() <= 30;
+    }
+
+    // Validate ContactMessage schema writes
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt', 'isRead']) &&
+             data.keys().size() <= 7 &&
+             data.name is string && data.name.size() <= 150 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.subject is string && data.subject.size() <= 200 &&
+             data.message is string && data.message.size() <= 5000 &&
+             data.isRead is bool;
+    }
+
+    // Validate ResumeConfig schema writes
+    function isValidResumeConfig(data) {
+      return data.keys().hasAll(['pdfUrl', 'pdfBase64', 'lastUpdated']) &&
+             data.keys().size() <= 4 &&
+             data.pdfUrl is string && data.pdfUrl.size() <= 2000 &&
+             data.pdfBase64 is string && data.pdfBase64.size() <= 2000000 && // Max 2MB for raw pdf content
+             data.lastUpdated is string;
+    }
+
+    // --- COLLECTIONS MATCH GATES ---
+
+    // Experiences Collection Rules
+    match /experiences/{experienceId} {
+      allow read: if true; // Publicly readable for visitors
+      allow create: if isAdmin() && isValidId(experienceId) && isValidJobExperience(incoming());
+      allow update: if isAdmin() && isValidJobExperience(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Skills Collection Rules
+    match /skills/{skillId} {
+      allow read: if true; // Publicly readable for visitors
+      allow create: if isAdmin() && isValidId(skillId) && isValidSkillCategory(incoming());
+      allow update: if isAdmin() && isValidSkillCategory(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Resume Config Singleton Rules
+    match /resume_config/{configId} {
+      allow read: if true; // Publicly readable
+      allow create, update: if isAdmin() && isValidResumeConfig(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Inbound messages/leads collection
+    match /messages/{messageId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin(); // Strictly block query scraping by public users
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) && incoming().isRead == false;
+      allow update: if isAdmin() && isValidContactMessage(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isAdmin();
+    }
+  }
+}
